@@ -1477,6 +1477,7 @@ class _GemTeamsTabState extends ConsumerState<_GemTeamsTab> {
               ),
             ),
           ),
+          const SliverToBoxAdapter(child: _GemPacksStrip()),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(NxSpace.md, NxSpace.sm, NxSpace.md, 0),
@@ -1542,5 +1543,108 @@ class _GemTeamsTabState extends ConsumerState<_GemTeamsTab> {
         ],
       );
     });
+  }
+}
+
+
+// ---------------------------------------------------------------- gem packs (Toman prices)
+
+/// A gem pack sold for Toman: [gems] for [toman].
+class GemPack {
+  const GemPack(this.gems, this.toman, {this.tagFa, this.tagEn});
+  final int gems;
+  final int toman;
+  final String? tagFa;
+  final String? tagEn;
+}
+
+/// Gem packs shown in the shop. 100 = 100,000 T · 200 = 150,000 T · 1000 = 500,000 T.
+const List<GemPack> kGemPacks = <GemPack>[
+  GemPack(100, 100000),
+  GemPack(200, 150000, tagFa: '۲۵٪ تخفیف', tagEn: '25% off'),
+  GemPack(1000, 500000, tagFa: 'بهترین ارزش', tagEn: 'Best value'),
+];
+
+String _groupThousands(int v) {
+  final String s = v.toString();
+  final StringBuffer b = StringBuffer();
+  for (int i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+class _GemPacksStrip extends StatelessWidget {
+  const _GemPacksStrip();
+
+  void _open(BuildContext context, GemPack p) {
+    final String price = _digits(context, _groupThousands(p.toman));
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text(ctx.tx('${_digits(ctx, '${p.gems}')} الماس', '${p.gems} gems')),
+        content: Text(ctx.tx('قیمت: $price تومان\nبرای خرید این بسته با پشتیبانی تماس بگیر؛ الماس‌ها پس از پرداخت به حسابت اضافه می‌شوند.',
+            'Price: ${_groupThousands(p.toman)} Toman\nContact support to buy this pack; the gems are added to your account after payment.')),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(ctx.tx('باشه', 'OK'))),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(NxSpace.md, NxSpace.sm, NxSpace.md, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        Text(context.tx('خرید الماس', 'Buy gems'),
+            style: const TextStyle(color: kGemColor, fontSize: 15, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        Row(children: <Widget>[
+          for (int i = 0; i < kGemPacks.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => _open(context, kGemPacks[i]),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: kGemColor.withValues(alpha: .08),
+                    border: Border.all(color: kGemColor.withValues(alpha: .5)),
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                    SizedBox(
+                      height: 14,
+                      child: kGemPacks[i].tagFa == null
+                          ? null
+                          : FittedBox(
+                              child: Text(context.tx(kGemPacks[i].tagFa!, kGemPacks[i].tagEn!),
+                                  style: const TextStyle(color: Color(0xFFFFD34E), fontSize: 10, fontWeight: FontWeight.w800)),
+                            ),
+                    ),
+                    const NxGemIcon(size: 26),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      child: Text(_digits(context, '${kGemPacks[i].gems}'),
+                          style: const TextStyle(color: kGemColor, fontSize: 18, fontWeight: FontWeight.w900)),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      child: Text(
+                          context.tx('${_digits(context, _groupThousands(kGemPacks[i].toman))} تومان',
+                              '${_groupThousands(kGemPacks[i].toman)} T'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+        ]),
+      ]),
+    );
   }
 }

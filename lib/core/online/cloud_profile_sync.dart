@@ -246,9 +246,9 @@ class CloudProfileSync {
     final SupabaseClient? c = _c;
     final String? uid = _online.uid;
     if (c == null || uid == null) throw StateError('online_profile_required');
-    final String ext = extension.toLowerCase().replaceAll('.', '').isEmpty
-        ? 'jpg'
-        : extension.toLowerCase().replaceAll('.', '');
+    final String raw = extension.toLowerCase().replaceAll('.', '');
+    // Only formats every phone can show; anything else (heic, jpeg, empty) is stored as jpg.
+    final String ext = (raw == 'png' || raw == 'webp') ? raw : 'jpg';
     final String mime = ext == 'png'
         ? 'image/png'
         : (ext == 'webp' ? 'image/webp' : 'image/jpeg');

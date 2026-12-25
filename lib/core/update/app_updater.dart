@@ -27,7 +27,9 @@ class AppUpdater extends ChangeNotifier {
   static final AppUpdater instance = AppUpdater._();
 
   static const int currentVc = int.fromEnvironment('APP_VC', defaultValue: 0);
-  static const String repo = 'ashkandevloper-code/cocos-c-';
+  static const String repo = 'tolouemehr/ANIX-PRO';
+  /// Store builds (Myket / Bazaar) must not self-update outside the store.
+  static const bool storeBuild = bool.fromEnvironment('STORE_BUILD', defaultValue: true);
   static const String tagPrefix = 'anix-';
   static const String apkName = 'ANIX-universal.apk';
   static const MethodChannel _ch = MethodChannel('nexora/updater');
@@ -41,7 +43,7 @@ class AppUpdater extends ChangeNotifier {
   bool _checking = false;
 
   void start() {
-    if (!Platform.isAndroid || currentVc <= 0) return;
+    if (storeBuild || !Platform.isAndroid || currentVc <= 0) return;
     unawaited(check());
     _life ??= AppLifecycleListener(onResume: () => unawaited(check()));
     _timer ??= Timer.periodic(const Duration(minutes: 30), (_) => check());

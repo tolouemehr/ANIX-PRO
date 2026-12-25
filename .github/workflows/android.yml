@@ -189,15 +189,10 @@ jobs:
           import glob
           m = 'android/app/src/main/AndroidManifest.xml'
           s = open(m).read()
-          if 'REQUEST_INSTALL_PACKAGES' not in s:
-              s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application', 1)
-          if 'nxupdate' not in s:
-              s = s.replace('</application>',
-                  '    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.nxupdate"\n'
-                  '            android:exported="false" android:grantUriPermissions="true">\n'
-                  '            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/nx_update_paths"/>\n'
-                  '        </provider>\n'
-                  '    </application>', 1)
+          # Store-ready (Myket/Bazaar): no self-update install permission, no updater FileProvider.
+          s = s.replace('<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n', '')
+          if 'android:allowBackup' not in s:
+              s = s.replace('<application', '<application android:allowBackup="false"', 1)
           open(m, 'w').write(s)
           for f in glob.glob('android/app/build.gradle*'):
               g = open(f).read()
