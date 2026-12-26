@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart';
@@ -32,7 +33,7 @@ class MusicService with WidgetsBindingObserver {
     _stopIfAny();
   }
 
-  static final bool _underTest = Platform.environment.containsKey('FLUTTER_TEST');
+  static final bool _underTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   Future<void> start() async {
     if (_started || _underTest) return;

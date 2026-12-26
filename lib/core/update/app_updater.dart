@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
@@ -41,7 +42,7 @@ class AppUpdater extends ChangeNotifier {
   bool _checking = false;
 
   void start() {
-    if (!Platform.isAndroid || currentVc <= 0) return;
+    if (kIsWeb || !Platform.isAndroid || currentVc <= 0) return;
     unawaited(check());
     _life ??= AppLifecycleListener(onResume: () => unawaited(check()));
     _timer ??= Timer.periodic(const Duration(minutes: 30), (_) => check());

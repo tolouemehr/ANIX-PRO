@@ -1,3 +1,4 @@
+import '../core/offline_build.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -65,11 +66,11 @@ GoRouter buildRouter(WidgetRef ref) {
   } else if (!identityReady()) {
     next = '/onboarding';
   } else {
-    next = '/hub';
+    next = kOfflineUnlocked ? '/world/nexora_arcade' : '/hub';
   }
   // First launch (or a replay from Settings) opens the cinematic intro, then continues to [next]. Returning users who
   // already watched it go straight to their destination (§5.2 / §5.6: the full journey is never forced on every launch).
-  final String initial = settings.introSeen
+  final String initial = (settings.introSeen || kOfflineUnlocked)
       ? next
       : Uri(path: '/intro', queryParameters: <String, String>{'next': next}).toString();
 

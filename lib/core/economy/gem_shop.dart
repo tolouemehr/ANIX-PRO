@@ -1,3 +1,4 @@
+import '../offline_build.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -114,6 +115,7 @@ class GemShop extends ChangeNotifier {
   bool teamForSale(String teamId) => !_inactive.contains(teamItemId(teamId));
 
   bool ownsTeam(String teamId) {
+    if (kOfflineUnlocked) return true;
     if (teamId == kCustomTeamId) return myCustomTeam != null;
     if (bmIsCustomTeamId(teamId)) return isMyCustomTeam(teamId) || (_p?.owns(teamItemId(teamId)) ?? false);
     if (kFreeTeams.contains(teamId) || teamPrice(teamId) == 0) return true;
@@ -124,6 +126,7 @@ class GemShop extends ChangeNotifier {
   /// longer ships) is never fielded, even if the server inventory still lists it. The "create" tile id resolves to
   /// the player's own custom team; a custom team someone else made needs its 250-gem purchase.
   String usableTeam(String teamId) {
+    if (kOfflineUnlocked && teamId != kCustomTeamId && !kRetiredTeams.contains(teamId)) return teamId;
     if (teamId == kCustomTeamId) return myCustomTeam?.teamId ?? kDefaultTeam;
     if (bmIsCustomTeamId(teamId)) return ownsTeam(teamId) ? teamId : kDefaultTeam;
     if (kRetiredTeams.contains(teamId) || !kBmTeamDefs.any((BmTeamDef t) => t.id == teamId)) return kDefaultTeam;
@@ -223,6 +226,11 @@ class GemShop extends ChangeNotifier {
   Future<GemBuyResult> buyTeam(String teamId) => buy(teamId == kCustomTeamId ? kCustomTeamItemId : teamItemId(teamId));
 
   Future<GemBuyResult> buy(String itemId) async {
+    if (kOfflineUnlocked) {
+      _p?.grantItem(itemId);
+      notifyListeners();
+      return const GemBuyResult(true, gems: 999999);
+    }
     final SupabaseClient? c = _c;
     if (c == null) return const GemBuyResult(false, error: 'offline');
     if (busy) return const GemBuyResult(false, error: 'busy');

@@ -1,3 +1,4 @@
+import '../offline_build.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -85,10 +86,10 @@ class ProfileService extends ChangeNotifier {
   /// Portrait from the ANIX avatar base set (assets/ui/anix/avatars), shown in the rank frame.
   String portrait = '01-vanguard';
   int xp = 0;
-  int coins = 0;
+  int coins = kOfflineUnlocked ? 999999 : 0;
   /// Gems (الماس): the premium currency. Server-owned (public.profiles.gems): only RPCs change it (welcome / daily
   /// gems, tournament prizes, admin grants, team purchases); the app just mirrors the balance.
-  int gems = 0;
+  int gems = kOfflineUnlocked ? 999999 : 0;
   final Map<String, String> equipped = {}; // slot -> itemId
   final Set<String> inventory = {};
   final Set<String> achievements = {};
@@ -103,7 +104,7 @@ class ProfileService extends ChangeNotifier {
   String claimedDaily = '';
   int streak = 0;
 
-  bool get hasIdentity => username.isNotEmpty;
+  bool get hasIdentity => kOfflineUnlocked || username.isNotEmpty;
 
   /// A signed-in account already chose its username at sign-up: that IS the digital identity, so the identity page
   /// must never ask for it again. Adopts [accountName] when no local identity exists yet (fresh install, new phone,
@@ -143,6 +144,10 @@ class ProfileService extends ChangeNotifier {
     xp = (j['xp'] as num?)?.toInt() ?? 0;
     coins = (j['coins'] as num?)?.toInt() ?? 0;
     gems = (j['gems'] as num?)?.toInt() ?? 0;
+    if (kOfflineUnlocked) {
+      coins = 999999;
+      gems = 999999;
+    }
     orbitTheme = j['orbitTheme'] as String? ?? 'aurora';
     claimedDaily = j['claimedDaily'] as String? ?? '';
     streak = (j['streak'] as num?)?.toInt() ?? 0;
@@ -544,9 +549,15 @@ class ProfileService extends ChangeNotifier {
   }
 
   // ---------- Economy (P26: no gambling, no random paid rewards) ----------
-  bool owns(String itemId) => inventory.contains(itemId);
+  bool owns(String itemId) => kOfflineUnlocked || inventory.contains(itemId);
 
   bool purchase(String itemId, int price, {String? nameFa, String? nameEn}) {
+    if (kOfflineUnlocked) {
+      inventory.add(itemId);
+      _save();
+      notifyListeners();
+      return true;
+    }
     if (owns(itemId) || coins < price) return false;
     coins -= price;
     inventory.add(itemId);

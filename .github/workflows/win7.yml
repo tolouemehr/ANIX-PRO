@@ -1,0 +1,45 @@
+name: Windows 7 offline build
+on:
+  workflow_dispatch:
+  push:
+    branches: [win7-offline]
+permissions:
+  contents: read
+jobs:
+  win7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Add web platform
+        run: flutter create --platforms=web --project-name nexora . >/dev/null
+      - run: flutter pub get
+      - name: Build web (offline, unlocked)
+        run: |
+          flutter build web --release --no-web-resources-cdn --pwa-strategy=none --base-href / \
+            --dart-define=OFFLINE_UNLOCKED=true
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.20.14'
+      - name: Build launchers (32 and 64 bit)
+        working-directory: tool/win7_launcher
+        run: |
+          GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H=windowsgui" -o ../../out/ANIX64.exe .
+          GOOS=windows GOARCH=386 go build -ldflags "-s -w -H=windowsgui" -o ../../out/ANIX32.exe .
+      - name: Package
+        run: |
+          mkdir -p pkg/ANIX-Win7
+          cp out/ANIX64.exe out/ANIX32.exe pkg/ANIX-Win7/
+          cp -r build/web pkg/ANIX-Win7/app
+          printf 'ANIX offline - Windows 7\r\n\r\n1. Unzip the folder.\r\n2. Run ANIX64.exe (64-bit Windows) or ANIX32.exe (32-bit).\r\n3. Needs Google Chrome 109 or Firefox ESR 115 installed (last versions for Windows 7).\r\n\r\nNo internet needed. All shop items are free.\r\n' > pkg/ANIX-Win7/README.txt
+          cd pkg && zip -qr9 ../ANIX-Win7-offline.zip ANIX-Win7 && cd .. && ls -la ANIX-Win7-offline.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ANIX-Win7-offline
+          path: ANIX-Win7-offline.zip
+          compression-level: 0

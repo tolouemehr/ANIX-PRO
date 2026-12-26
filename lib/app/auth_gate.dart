@@ -1,3 +1,4 @@
+import '../core/offline_build.dart';
 /// Who is using the app right now, derived from the real auth session (not only from the saved auth mode).
 ///
 /// * [signedIn]: a non-anonymous Supabase session exists (email OTP, magic link, password or admin login).
@@ -6,6 +7,7 @@
 enum NxAccess { needsAuth, guest, signedIn }
 
 NxAccess nxAccess({required String authMode, required bool hasUser, required bool anonymous}) {
+  if (kOfflineUnlocked) return NxAccess.guest;
   if (hasUser && !anonymous) return NxAccess.signedIn;
   if (authMode == 'guest') return NxAccess.guest;
   return NxAccess.needsAuth;
